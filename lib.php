@@ -292,6 +292,8 @@ function page_head(string $title): void {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?php echo h($title); ?></title>
+    <meta name="theme-color" content="#E6F0FF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#12141C" media="(prefers-color-scheme: dark)">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="app.css">
     <script src="app.js" defer></script>
@@ -396,7 +398,7 @@ function vault_quota(): int {
 }
 
 function brand_mark(): string {
-    return '<svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M9 3h15a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H9l-7-7V10z M10 14a3 3 0 1 0 6 0a3 3 0 1 0-6 0z"/></svg>';
+    return '<svg class="brand-mark" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path fill="#FFD43B" stroke="#14161F" stroke-width="2.5" d="M17 3c8 0 14 5 14 13s-5 15-14 15S3 25 3 17 9 3 17 3z"/><circle cx="17" cy="15" r="4.2" fill="#14161F"/></svg>';
 }
 
 function file_badge(string $name): string {
