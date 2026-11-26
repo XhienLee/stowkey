@@ -1,6 +1,48 @@
 # Stowkey
 
-A small, self-hosted encrypted file locker written in plain PHP. There are no usernames or passwords: registering creates a random access key, and that key is the only way into the vault.
+**Private online file storage. One key instead of a username and password.**
+
+Click once to get a key. Save it. Upload your files. Open them from any browser, on phone or computer, with that key. Every file and every file name is locked before it is stored.
+
+No sign-up, no email, no password to forget.
+
+> **No ready-made website yet.** This is the code for the tool. To use it, someone (you or a person you trust) runs it on a web host that supports PHP. If you are not technical, ask a friend or a hosting company, or follow "Install" below. Trying it on your own computer is one command, see "Test locally".
+
+## What is it good for?
+
+- A private place for files you want to reach from any device
+- Backing up documents, scans and photos without an account
+- Sharing a vault with someone you trust by sharing the key (they get the same files)
+
+## How to use it
+
+1. Open the site and press **Get your key**.
+2. **Save the key.** Copy it or download it, ideally into a password manager. Tick the box that says you saved it.
+3. Add your files. They are encrypted and listed in your vault.
+4. Next time, press **I already have a key**, paste it, and your files are back.
+
+You can rename files, search them and delete them. Deleted files wait in **Trash** until you restore them or press **Empty Trash**. Each key gets 1 GiB of space.
+
+## Is it safe? What can it not do?
+
+- **Stored files and file names are encrypted.** Someone who steals the server's disk or database cannot read them without your key.
+- **Lose the key, lose the files.** There is no reset and no one to ask.
+- **Only use a host you trust.** Unlike Sealkey, Stowkey encrypts on the server, so the key is used there while you are logged in. Whoever runs the server could in theory read files of people who are logged in at that moment.
+- The server can see how many files you have, how big they are and when you uploaded them (not their names or contents).
+- Anyone who has your key has your files. Treat it like a password.
+
+## Questions
+
+**Can the person running the site read my files?** Not when you are logged out and nobody has the key. While you are logged in, the server holds your key, so choose a host you trust, or run it yourself.
+**Can I reset my key?** No.
+**Do I need an account?** No. The key is the account.
+**Want something that never touches a server?** Use [Sealkey](https://github.com/XhienLee/sealkey).
+
+---
+
+# For developers and hosts
+
+A small, self-hosted encrypted file locker written in plain PHP with SQLite. There are no usernames or passwords: registering creates a random access key, and that key is the only way into the vault.
 
 ## Features
 
@@ -140,3 +182,20 @@ Known limits:
 - Disk can still be filled by many accounts. When free space runs out, uploads stop for everyone.
 - Registration limits slow abuse but cannot stop an attacker with many IP addresses. The site-wide limit caps growth, but such an attacker could use it up and block new keys for an hour.
 - The HKDF labels in `lib.php` must not change once data exists, or existing files become unreadable.
+
+## The key family
+
+Small private tools. One key each, no accounts, nothing to sign up for.
+
+| Tool | What it does | Needs a server? |
+|---|---|---|
+| [Sealkey](https://github.com/XhienLee/sealkey) | Lock a file with a few words, open it later | No |
+| [Stowkey](https://github.com/XhienLee/stowkey) | Private online file storage, one key | Yes (PHP) |
+| [Sendkey](https://github.com/XhienLee/sendkey) | Send a file through a link that works once | Yes (PHP + SQLite) |
+| [Dropkey](https://github.com/XhienLee/dropkey) | A link anyone can use to send *you* a file privately | Yes (PHP + SQLite) |
+| [Stashkey](https://github.com/XhienLee/stashkey) | Private notes you open with 6 words | Yes (PHP + SQLite) |
+| [Stampkey](https://github.com/XhienLee/stampkey) | Prove a file is yours and unchanged | No |
+
+## License
+
+MIT. See `LICENSE`.
