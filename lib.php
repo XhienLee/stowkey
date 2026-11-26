@@ -100,6 +100,8 @@ function start_session(): void {
     $_SESSION['last_seen'] = $now;
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: DENY');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+    header('Cross-Origin-Opener-Policy: same-origin');
     header('Referrer-Policy: no-referrer');
     header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 }
@@ -354,10 +356,11 @@ function register_user(string $accessKey): ?int {
 const SESSION_STATES = [
     'anonymous' => ['home' => 'login.php', 'pages' => ['index', 'login', 'state'], 'actions' => ['login', 'register']],
     'key_pending' => ['home' => 'key.php', 'pages' => ['index', 'key', 'state', 'logout'], 'actions' => ['confirm_key_saved', 'logout']],
-    'ready' => ['home' => 'dashboard.php', 'pages' => ['index', 'dashboard', 'state', 'logout'], 'actions' => ['upload', 'download', 'delete', 'restore', 'perm_delete', 'logout']],
+    'ready' => ['home' => 'dashboard.php', 'pages' => ['index', 'dashboard', 'state', 'logout'], 'actions' => ['upload', 'download', 'rename', 'delete', 'restore', 'perm_delete', 'empty_trash', 'logout']],
 ];
 
 const FILE_TRANSITIONS = [
+    'rename' => ['from' => 0, 'to' => 0],
     'delete' => ['from' => 0, 'to' => 1],
     'restore' => ['from' => 1, 'to' => 0],
     'perm_delete' => ['from' => 1, 'to' => null],

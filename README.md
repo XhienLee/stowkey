@@ -6,7 +6,7 @@ A small, self-hosted encrypted file locker written in plain PHP. There are no us
 
 - Anonymous accounts based on a server-generated UUIDv4 access key
 - Every file and filename encrypted, with tamper detection
-- Multi-file upload with progress, trash, restore and permanent delete
+- Multi-file upload with progress, search, rename, trash, restore, Empty Trash and permanent delete
 - 1 GiB storage quota per user
 - Files kept outside the web root, so uploads can never be executed or opened by URL
 
@@ -92,6 +92,14 @@ php -d upload_max_filesize=100M -d post_max_size=110M -S 127.0.0.1:8000
 ```
 
 Then open <http://127.0.0.1:8000>. `VAULT_DATA_DIR` must be outside the project folder, and any setting from the Configuration section can be added the same way. For example, use `VAULT_REG_PER_IP_HOUR=1000` to avoid hitting the new-key limit while testing.
+
+## Tests
+
+```bash
+php tests/run.php
+```
+
+It needs the same extensions as the app plus `curl`. It checks the encryption directly, then starts PHP's built-in server with a throwaway data folder and runs every flow: getting and saving a key, upload, download, rename, Trash, Empty Trash, logout, login, and refusing forged requests and changed files.
 
 ## Configuration
 

@@ -112,18 +112,35 @@
     if (toast) setTimeout(function () { toast.remove(); }, toast.querySelector('form') ? 10000 : 5000);
 
     document.querySelectorAll('.confirm-form').forEach(function (form) {
+        const button = form.querySelector('button');
+        const label = button.textContent;
         form.addEventListener('submit', function (event) {
-            const button = form.querySelector('button');
             if (button.classList.contains('armed')) return;
             event.preventDefault();
             button.classList.add('armed');
-            button.textContent = 'Yes, delete forever';
+            button.textContent = form.dataset.armed || 'Yes, delete forever';
             setTimeout(function () {
                 button.classList.remove('armed');
-                button.textContent = 'Delete forever';
+                button.textContent = label;
             }, 5000);
         });
     });
+
+    const search = document.getElementById('search');
+    if (search) {
+        const items = document.querySelectorAll('.file-item');
+        const none = document.getElementById('noMatch');
+        search.addEventListener('input', function () {
+            const query = search.value.trim().toLowerCase();
+            let shown = 0;
+            items.forEach(function (item) {
+                const match = item.dataset.name.includes(query);
+                item.hidden = !match;
+                if (match) shown++;
+            });
+            none.hidden = shown > 0;
+        });
+    }
 
     const zone = document.getElementById('dropZone');
     if (zone) {

@@ -154,9 +154,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         db()->prepare('DELETE FROM files WHERE id = ?')->execute([$row['id']]);
         @unlink("$dir/{$row['stored_name']}");
         set_flash(decrypt_name($row['name_enc'], $master) . ' permanently deleted');
+    } elseif ($action === 'rename' && ($row = find_file($user_id, $_POST['file'] ?? null, 0))) {
+        $old = decrypt_name($row['name_enc'], $master);
+        $typed = trim(is_string($_POST['name'] ?? null) ? $_POST['name'] : '');
+        if ($typed === '') {
+            set_flash('Enter a new name to rename ' . $old . '.');
+        } else {
+            $name = unique_name(clean_name($typed), array_values(array_diff(active_names($user_id, $master), [$old])));
+            if ($name !== $old) {
+                $stmt = db()->prepare('UPDATE files SET name_enc = :name WHERE id = :id');
+                $stmt->bindValue(':name', encrypt_name($name, $master), PDO::PARAM_LOB);
+                $stmt->bindValue(':id', (int) $row['id'], PDO::PARAM_INT);
+                $stmt->execute();
+            }
+            set_flash('Renamed to ' . $name);
+        }
+    } elseif ($action === 'empty_trash') {
+        $trashed = file_rows($user_id, true);
+        foreach ($trashed as $row) {
+            db()->prepare('DELETE FROM files WHERE id = ?')->execute([$row['id']]);
+            @unlink("$dir/{$row['stored_name']}");
+        }
+        set_flash($trashed ? count($trashed) . (count($trashed) === 1 ? ' file' : ' files') . ' permanently deleted' : 'Trash was already empty');
     }
 
-    $back = $action === 'perm_delete' ? '?view=trash' : '';
+    $back = in_array($action, ['perm_delete', 'empty_trash'], true) ? '?view=trash' : '';
     header("Location: dashboard.php$back");
     exit();
 }
@@ -195,6 +217,22 @@ page_head(($view_trash ? 'Trash' : 'My files') . ' - Stowkey');
         <a href="dashboard.php?view=trash"<?php if ($view_trash) echo ' aria-current="page"'; ?>>Trash (<?php echo $trash_count; ?>)</a>
     </nav>
 
+    <?php if ($rows || $view_trash): ?>
+    <div class="toolbar">
+        <?php if ($rows): ?>
+        <label class="sr-only" for="search"><?php echo $view_trash ? 'Search Trash' : 'Search your files'; ?></label>
+        <input class="field field-search" type="search" id="search" placeholder="<?php echo $view_trash ? 'Search Trash' : 'Search files'; ?>" autocomplete="off" spellcheck="false">
+        <?php endif; ?>
+        <?php if ($view_trash && $rows): ?>
+        <form method="POST" class="confirm-form" data-armed="Yes, delete all <?php echo count($rows); ?> forever">
+            <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
+            <input type="hidden" name="action" value="empty_trash">
+            <button type="submit" class="btn btn-small btn-danger">Empty Trash</button>
+        </form>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
+
     <?php if (!$view_trash): ?>
     <section class="drop" id="dropZone" data-free="<?php echo max(0, vault_quota() - $used); ?>" data-max-file="<?php echo ini_bytes('upload_max_filesize'); ?>" data-max-request="<?php echo ini_bytes('post_max_size'); ?>" data-max-count="<?php echo (int) ini_get('max_file_uploads'); ?>" data-header="<?php echo SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_HEADERBYTES; ?>" data-tag="<?php echo SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_ABYTES; ?>" data-chunk="<?php echo VAULT_CHUNK_BYTES; ?>" data-trash="<?php echo $trash_count; ?>">
         <p class="drop-title">Add your files</p>
@@ -218,7 +256,7 @@ page_head(($view_trash ? 'Trash' : 'My files') . ' - Stowkey');
             $name = decrypt_name($row['name_enc'], $master);
             $id = (int) $row['id'];
         ?>
-            <div class="file-item">
+            <div class="file-item" data-name="<?php echo h(mb_strtolower($name, 'UTF-8')); ?>">
                 <?php if (!$view_trash): ?>
                     <a href="?download=<?php echo $id; ?>" class="file-open" aria-label="Download <?php echo h($name); ?>">
                         <span class="file-badge" aria-hidden="true"><?php echo h(file_badge($name)); ?></span>
@@ -231,11 +269,21 @@ page_head(($view_trash ? 'Trash' : 'My files') . ' - Stowkey');
                         <summary aria-label="More actions for <?php echo h($name); ?>"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.8" fill="currentColor"/><circle cx="10" cy="10" r="1.8" fill="currentColor"/><circle cx="16" cy="10" r="1.8" fill="currentColor"/></svg></summary>
                         <div class="more-menu">
                             <a href="?download=<?php echo $id; ?>" class="more-item">Download</a>
+                            <form method="POST" class="rename">
+                                <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
+                                <input type="hidden" name="action" value="rename">
+                                <input type="hidden" name="file" value="<?php echo $id; ?>">
+                                <label class="rename-label" for="rename-<?php echo $id; ?>">Rename</label>
+                                <div class="rename-row">
+                                    <input class="field field-small" id="rename-<?php echo $id; ?>" name="name" value="<?php echo h($name); ?>" maxlength="200" required spellcheck="false">
+                                    <button type="submit" class="btn btn-small btn-line">Save</button>
+                                </div>
+                            </form>
                             <form method="POST">
                                 <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
                                 <input type="hidden" name="action" value="delete">
                                 <input type="hidden" name="file" value="<?php echo $id; ?>">
-                                <button type="submit" class="more-item btn-danger">Delete</button>
+                                <button type="submit" class="more-item btn-danger">Move to Trash</button>
                             </form>
                         </div>
                     </details>
@@ -262,6 +310,7 @@ page_head(($view_trash ? 'Trash' : 'My files') . ' - Stowkey');
                 <?php endif; ?>
             </div>
         <?php endforeach; endif; ?>
+        <p class="no-match" id="noMatch" hidden>No files match your search.</p>
     </section>
 </main>
 
